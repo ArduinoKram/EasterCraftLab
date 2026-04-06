@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Майстерня Великодніх листівок</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+    <style>
+        :root {
+            --spring-blue: #e3f2fd;
+            --accent-blue: #0d47a1;
+            --panel-bg: #ffffff;
+        }
+
+        body {
+            background-color: var(--spring-blue);
+            background-image: url('https://www.transparenttextures.com/patterns/p6.png');
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            margin: 0; padding: 20px;
+            display: flex; flex-direction: column; align-items: center;
+            min-width: 1350px;
+        }
+
+        h1 { color: var(--accent-blue); margin-bottom: 20px; text-align: center; }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 320px 720px 320px; 
+            gap: 20px;
+            width: 1360px;
+            margin: 0 auto;
+            align-items: start;
+        }
+
+        @media (max-width: 600px) {
+            body { min-width: 100%; padding: 10px; }
+            .main-layout { display: flex; flex-direction: column; width: 100%; align-items: center; }
+            .side-panel, .canvas-area { width: 100%; max-width: 350px; }
+        }
+
+        .side-panel {
+            background: var(--panel-bg);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 2px solid white;
+            min-height: 800px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .canvas-area { display: flex; flex-direction: column; align-items: center; }
+        .canvas-box { background: white; padding: 5px; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); border: 5px solid white; }
+
+        .group-title {
+            font-weight: bold; color: var(--accent-blue);
+            border-bottom: 2px solid var(--spring-blue);
+            margin: 15px 0 10px 0; font-size: 13px; text-transform: uppercase;
+            display: flex; align-items: center; gap: 5px;
+        }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .stickers-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+
+        select {
+            width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ddd;
+            background: #fff; cursor: pointer; font-size: 14px; margin-bottom: 10px;
+        }
+
+        button { padding: 10px; border-radius: 8px; border: 1px solid #ddd; background: #f9f9f9; cursor: pointer; font-size: 13px; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        button:hover { background: #e3f2fd; border-color: var(--accent-blue); }
+
+        .btn-main { background: #e1f5fe; font-weight: bold; border-color: #b3e5fc; }
+        .btn-delete { background: #ffebee; color: #c62828; font-weight: bold; }
+        .btn-undo { background: #f5f5f5; font-weight: bold; }
+        .btn-duplicate { background: #f3e5f5; font-weight: bold; border-color: #ce93d8; }
+        .btn-group { background: #e8f5e9; font-weight: bold; border-color: #a5d6a7; }
+        .btn-save { background: #4caf50; color: white; width: 100%; margin-top: 15px; font-size: 16px; border: none; padding: 15px; border-radius: 10px; cursor: pointer; }
+
+        .control-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+        input[type="color"] { width: 50px; height: 40px; cursor: pointer; border-radius: 5px; border: 1px solid #ddd; }
+        input[type="range"] { flex-grow: 1; }
+
+        .sticker-btn { font-size: 28px; padding: 5px; border: none; background: transparent; cursor: pointer; }
+        
+        .management-zone { margin-top: auto; padding-top: 15px; border-top: 2px solid var(--spring-blue); }
+    </style>
+</head>
+<body>
+
+    <h1>✨ Майстерня Великодніх листівок ✨</h1>
+
+    <div class="main-layout">
+        <div class="side-panel">
+            <div class="group-title">📁 Файли та Фігури</div>
+            <button class="btn-main" style="width:100%" onclick="document.getElementById('fileInput').click()">📁 Завантажити фото</button>
+            <input type="file" id="fileInput" accept="image/*" onchange="uploadImage(event)" style="display:none">
+
+            <div class="grid" style="margin-top:10px">
+                <button onclick="addEgg()">🥚 Писанка</button>
+                <button onclick="addShape('circle')">🟡 Коло</button>
+                <button onclick="addShape('rect')">🟦 Квадрат</button>
+                <button onclick="addShape('triangle')">🔺 Трикутник</button>
+            </div>
+
+            <div class="group-title">💠 Орнаменти для писанки</div>
+            <select id="ornamentSelect" onchange="addOrnament(this.value)">
+                <option value="">-- Оберіть шаблон --</option>
+                <option value="❄️">❄️ Зірка (Сонце)</option>
+                <option value="🌿">🌿 Безконечник (Хвиля)</option>
+                <option value="💠">💠 Ромб (Родючість)</option>
+                <option value="☀️">☀️ Сварга (Енергія)</option>
+                <option value="🏵️">🏵️ Повна рожа</option>
+                <option value="⚜️">⚜️ Тризуб-Оберіг</option>
+                <option value="🌲">🌲 Сосонка (Здоров'я)</option>
+                <option value="🌾">🌾 Колос (Врожай)</option>
+                <option value="➰">➰ Завитки (Вода)</option>
+                <option value="☘️">☘️ Трилисник</option>
+            </select>
+
+            <div class="group-title">✍️ Текст</div>
+            <button onclick="addText()" style="width:100%; margin-bottom:10px">➕ Додати напис</button>
+            
+            <div class="control-row">
+                <span>Колір:</span>
+                <input type="color" id="textColor" value="#e63946">
+                <button onclick="applyColor('text')">ОК</button>
+            </div>
+
+            <div class="control-row">
+                <span>Розмір:</span>
+                <input type="range" min="10" max="150" value="40" oninput="updateProp('fontSize', parseInt(this.value))">
+            </div>
+
+            <div class="grid">
+                <button onclick="updateProp('fontWeight', 'bold')"><b>Ж</b></button>
+                <button onclick="updateProp('fontStyle', 'italic')"><i>К</i></button>
+                <button onclick="updateProp('fontFamily', 'Arial')">Arial</button>
+                <button onclick="updateProp('fontFamily', 'Times New Roman')">Serif</button>
+            </div>
+
+            <div class="group-title">🎨 Колір фігури</div>
+            <div class="control-row">
+                <input type="color" id="fillColor" value="#ffffff">
+                <button onclick="applyColor('fill')" style="flex-grow:1">Застосувати</button>
+            </div>
+            
+            <div class="group-title">↕️ Шари</div>
+            <div class="grid">
+                <button onclick="bringForward()">🔝 На перед</button>
+                <button onclick="sendBackwards()">🔙 На зад</button>
+            </div>
+        </div>
+
+        <div class="canvas-area">
+            <div class="canvas-box">
+                <canvas id="c"></canvas>
+            </div>
+            <button class="btn-save" onclick="save()">📸 Зберегти та завантажити листівку</button>
+        </div>
+
+        <div class="side-panel">
+            <div class="group-title">🖼️ Фон та Рамки</div>
+            <div class="control-row">
+                <input type="color" id="bgColor" value="#e3f2fd">
+                <button onclick="changeBg()" style="flex-grow:1">Змінити фон</button>
+            </div>
+            <div class="grid">
+                <button onclick="addFrame('red')">🔴 Червона</button>
+                <button onclick="addFrame('gold')">🟡 Золота</button>
+                <button onclick="addFrame('blue')">🔵 Синя</button>
+                <button onclick="clearFrames()">❌ Прибрати</button>
+            </div>
+
+            <div class="group-title">🐣 Великдень</div>
+            <div class="stickers-grid" id="st1"></div>
+            
+            <div class="group-title"></div>
+            <div class="stickers-grid" id="st2"></div>
+
+            <div class="management-zone">
+                <div class="group-title"></div>
+                <div class="grid">
+                    <button class="btn-undo" onclick="undo()">↩️ Назад</button>
+                    <button class="btn-duplicate" onclick="copyPaste()">👯 Дублювати</button>
+                    <button class="btn-group" onclick="groupObjects()">📦 Групувати</button>
+                    <button class="btn-group" onclick="ungroupObjects()">🔓 Розгрупувати</button>
+                    <button class="btn-delete" style="grid-column: span 2;" onclick="deleteObj()">🗑️ Видалити (Del)</button>
+                </div>
+                <div style="font-size: 10px; color: #666; margin-top: 5px; text-align: center; line-height: 1.4;">
+                    <br>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // Ініціалізація Fabric з підтримкою вибору через Ctrl
+    const canvas = new fabric.Canvas('c', { 
+        width: 700, 
+        height: 500,
+        selectionKey: 'ctrlKey' // Дозволяє вибирати кілька об'єктів утримуючи Ctrl
+    });
+    
+    let history = [];
+    let _clipboard;
+
+    // Обробка гарячих клавіш
+    document.addEventListener('keydown', e => {
+        if ((e.key === "Delete" || e.key === "Backspace") && !canvas.getActiveObject()?.isEditing) {
+            deleteObj();
+        }
+        
+        if ((e.ctrlKey || e.metaKey) && e.key === 'c') copy();
+        if ((e.ctrlKey || e.metaKey) && e.key === 'v') paste();
+        
+        // Ctrl + G для групування
+        if ((e.ctrlKey || e.metaKey) && e.key === 'g' && !e.altKey) {
+            e.preventDefault();
+            groupObjects();
+        }
+        
+        // Ctrl + Alt + G для розгрупування
+        if ((e.ctrlKey || e.metaKey) && e.altKey && e.key === 'g') {
+            e.preventDefault();
+            ungroupObjects();
+        }
+    });
+
+    canvas.on('object:added', saveHist);
+    canvas.on('object:modified', saveHist);
+
+    function saveHist() {
+        if (history.length > 20) history.shift();
+        history.push(JSON.stringify(canvas));
+    }
+
+    function undo() {
+        if (history.length > 1) {
+            history.pop();
+            canvas.loadFromJSON(history[history.length - 1], () => canvas.renderAll());
+        }
+    }
+
+    // Групування об'єктів
+    function groupObjects() {
+        if (!canvas.getActiveObject()) return;
+        if (canvas.getActiveObject().type !== 'activeSelection') return;
+
+        canvas.getActiveObject().toGroup();
+        canvas.requestRenderAll();
+        saveHist();
+    }
+
+    // Розгрупування об'єктів
+    function ungroupObjects() {
+        if (!canvas.getActiveObject()) return;
+        if (canvas.getActiveObject().type !== 'group') return;
+
+        canvas.getActiveObject().toActiveSelection();
+        canvas.requestRenderAll();
+        saveHist();
+    }
+
+    function copy() {
+        const active = canvas.getActiveObject();
+        if (!active) return;
+        active.clone(function(cloned) {
+            _clipboard = cloned;
+        });
+    }
+
+    function paste() {
+        if (!_clipboard) return;
+        _clipboard.clone(function(clonedObj) {
+            canvas.discardActiveObject();
+            clonedObj.set({
+                left: clonedObj.left + 20,
+                top: clonedObj.top + 20,
+                evented: true,
+            });
+            if (clonedObj.type === 'activeSelection') {
+                clonedObj.canvas = canvas;
+                clonedObj.forEachObject(function(obj) {
+                    canvas.add(obj);
+                });
+                clonedObj.setCoords();
+            } else {
+                canvas.add(clonedObj);
+            }
+            _clipboard.top += 20;
+            _clipboard.left += 20;
+            canvas.setActiveObject(clonedObj);
+            canvas.requestRenderAll();
+        });
+    }
+
+    function copyPaste() {
+        if (canvas.getActiveObject()) { copy(); paste(); }
+    }
+
+    function addEgg() { canvas.add(new fabric.Ellipse({ left: 300, top: 150, rx: 65, ry: 90, fill: document.getElementById('fillColor').value, stroke: '#333', strokeWidth: 2 })); }
+    
+    function addShape(t) {
+        const p = { left: 300, top: 200, fill: document.getElementById('fillColor').value, width: 90, height: 90 };
+        let s = t === 'rect' ? new fabric.Rect(p) : t === 'circle' ? new fabric.Circle({ ...p, radius: 45 }) : new fabric.Triangle(p);
+        canvas.add(s);
+    }
+
+    function addOrnament(symbol) {
+        if (!symbol) return;
+        const text = new fabric.Text(symbol, {
+            left: 320, top: 220, fontSize: 80,
+            fill: document.getElementById('textColor').value,
+            fontFamily: 'Arial'
+        });
+        canvas.add(text);
+        canvas.setActiveObject(text);
+        document.getElementById('ornamentSelect').value = "";
+    }
+
+    function addText() {
+        const t = new fabric.IText('З Великоднем!', { left: 200, top: 350, fill: document.getElementById('textColor').value, fontSize: 40, fontFamily: 'Arial', fontWeight: 'bold' });
+        canvas.add(t);
+        canvas.setActiveObject(t);
+    }
+
+    function applyColor(type) {
+        const active = canvas.getActiveObject();
+        if (active) {
+            const color = type === 'fill' ? document.getElementById('fillColor').value : document.getElementById('textColor').value;
+            active.set('fill', color);
+            canvas.renderAll();
+        }
+    }
+
+    function updateProp(p, v) {
+        const a = canvas.getActiveObject();
+        if (a) { 
+            if (p === 'fontWeight' && a.fontWeight === 'bold') v = 'normal';
+            if (p === 'fontStyle' && a.fontStyle === 'italic') v = 'normal';
+            a.set(p, v); canvas.renderAll(); 
+        }
+    }
+
+    function bringForward() { const a = canvas.getActiveObject(); if(a) { a.bringToFront(); canvas.renderAll(); } }
+    function sendBackwards() { const a = canvas.getActiveObject(); if(a) { a.sendToBack(); canvas.renderAll(); } }
+
+    function uploadImage(e) {
+        const reader = new FileReader();
+        reader.onload = f => { fabric.Image.fromURL(f.target.result, img => { img.scaleToWidth(250); canvas.add(img); }); };
+        reader.readAsDataURL(e.target.files[0]);
+    }
+
+    const sm = { 
+        st1: ['🐣','🐥','🥚','🧺','⛪','🍞','🐰','🧁','🕯️','🔔','📜','🕊️','🌞','🏵️','🍰'], 
+        st2: ['🌸','🌼','🌿','🌱','🦋','🌷','🌞','🌻','🐝','🐞','🍃','🌳','🌈','🍎','🍀'] 
+    };
+
+    for (let k in sm) sm[k].forEach(s => {
+        const b = document.createElement('button'); b.className = 'sticker-btn'; b.innerHTML = s;
+        b.onclick = () => canvas.add(new fabric.Text(s, { fontSize: 50, left: 320, top: 220 }));
+        document.getElementById(k).appendChild(b);
+    });
+
+    function addFrame(type) {
+        clearFrames();
+        const w = canvas.width, h = canvas.height, s = 15;
+        let color = type === 'gold' ? '#ffd600' : (type === 'blue' ? '#0288d1' : '#e63946');
+        const frame = new fabric.Rect({ left: s/2, top: s/2, width: w - s, height: h - s, fill: 'transparent', stroke: color, strokeWidth: s, selectable: false, evented: false, id: 'frame' });
+        canvas.add(frame);
+    }
+
+    function clearFrames() { const f = canvas.getObjects().find(o => o.id === 'frame'); if (f) canvas.remove(f); }
+    function changeBg() { canvas.setBackgroundColor(document.getElementById('bgColor').value, canvas.renderAll.bind(canvas)); }
+    function deleteObj() { const a = canvas.getActiveObjects(); canvas.remove(...a); canvas.discardActiveObject().renderAll(); }
+    function save() { const link = document.createElement('a'); link.download = 'easter_card.png'; link.href = canvas.toDataURL({ format: 'png', quality: 1 }); link.click(); }
+    
+    canvas.setBackgroundColor('#e3f2fd', canvas.renderAll.bind(canvas));
+</script>
+</body>
+</html>
